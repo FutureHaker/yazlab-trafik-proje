@@ -1,48 +1,118 @@
-# 7th Avenue koridoru
+# Trafik sinyal kontrolü
 
-Model Manhattan'da güneye giden üç şeritli [7th Avenue](https://www.openstreetmap.org/way/496989355) üzerinde art arda gelen üç sinyalize kavşağı kapsar. Noktalar ve yönler [OpenStreetMap verisinden](https://api.openstreetmap.org/api/0.6/map.json?bbox=-73.9813,40.7640,-73.9797,40.7657) alındı. Kaynak © OpenStreetMap katkıcıları, [ODbL](https://www.openstreetmap.org/copyright).
+Yazılım Geliştirme I · Proje II
 
-| Kavşak | Kesişen yol | Modelde enine trafik |
-|---|---|---|
-| [J1](https://www.openstreetmap.org/node/42440022) | [West 57th Street](https://www.openstreetmap.org/way/5672752) | Her yönde bir şerit |
-| [J2](https://www.openstreetmap.org/node/42431549) | [West 56th Street](https://www.openstreetmap.org/way/1442249234) | Doğuya iki şerit |
-| [J3](https://www.openstreetmap.org/node/42440020) | [West 55th Street](https://www.openstreetmap.org/way/499172074) | Batıya bir şerit |
+Manhattan’daki üç bağlantılı kavşakta aynı talep altında sabit ve eşik tabanlı sinyal planlarını karşılaştırıyoruz.
 
-`corridor.json` içindeki merkez koordinatları J3 başlangıç alınarak yerel metre koordinatlarına çevrilir. Merkezler arası uzaklık yaklaşık 86 ve 78 metredir. `netconvert` düğüm, kenar ve şerit bağlantılarını SUMO ağına dönüştürür. Kavşak merkezleri arasındaki yollar doğrusaldır. Açık uçlar 200 metre uzatılır. Dönüşler, otobüs durakları ve yayalar kapsam dışındadır. Hız sınırı 11,18 m/s, 57. cadde şerit sayısı ve sinyal süreleri model varsayımlarıdır.
+```mermaid
+flowchart LR
+  S[SUMO] <-->|TraCI| P[Python]
+  P --> R[(traffic.raw)]
+  R --> A[Spark Structured Streaming]
+  A --> M[(traffic.metrics)]
+  M --> C[Kontrol]
+  C --> K[(traffic.commands)]
+  K --> P
+  P --> U[(traffic.applied)]
+  U --> D[Dashboard]
+  R --> D
+  M --> B[Arşiv]
+  U --> B
+  B --> H[(ClickHouse)]
+  H --> G[Grafana]
+```
 
-## Trafik talebi
+## Kayıtlı gösterim
 
-Her saniyede her giriş şeridi için araç talep olasılığı saatlik hızın 3600'e bölümüdür. Tablodaki değerlerin birimi araç/saat/şerittir. İlk ve son %20'lik bölümde tüm deneyler normal talep kullanır. 600 saniyelik koşuda değişim 120. saniyeden 480. saniyeye kadar sürer.
+Deney çıktıları mevcutsa Python ile `python -m dashboard --replay results/replay.ndjson --rate 10` komutunu çalıştırıp [ekranı açın](http://localhost:8080). Bu gösterim son deneyi bir dakikada oynatır. Çıkmak için Ctrl+C kullanın.
 
-| Senaryo | 7th Avenue | Yan yollar |
+## Başlatma
+
+Docker Compose v2 ve Linux konteynerleri gerekir. İlk kurulumda imajlar, Spark Kafka bağlantısı ve Grafana ClickHouse eklentisi internetten indirilir. Proje kökünde çalıştırın.
+
+```sh
+docker compose up --build
+```
+
+[Canlı ekran](http://localhost:8080) saniyelik örnekleri, [Grafana](http://localhost:3000/d/trafik) tamamlanan pencereleri ve plan değişikliklerini gösterir. İlk Spark işi başlayana kadar Grafana boş kalabilir. Üç kavşak için grafikler ve tablolar son koşuya aittir. Trafik üreticisi 600 saniyede biter, diğer servisler açık kalır.
+
+```sh
+docker compose ps -a
+docker compose logs spark control simulation archive
+docker compose run --rm -e SCENARIO=side -e MODE=fixed -e SEED=22 simulation
+docker compose down
+```
+
+ClickHouse verileri adlandırılmış diskte kalır. Portlar yalnızca yerel bilgisayara açılır. Varsayılan parolalar yerel deneme içindir. Gerekirse ilk başlatmadan önce .env dosyasında CH_PASSWORD ve GF_PASSWORD tanımlayın.
+
+## Deney
+
+| Senaryo | Ana yol | Yan yol |
 |---|---:|---:|
 | normal | 420 | 180 |
 | surge | 1040 | 180 |
 | side | 420 | 860 |
 
-Her tohumda her senaryo için tek rota dosyası oluşturulur. Sabit ve adaptif deneylerde aynı dosya ve SUMO tohumu kullanılır. Araç girişindeki gecikmeler nedeniyle fiilen yola çıkan araç sayısı değişebilir.
+Değerler şerit başına araç/saat cinsindendir. Artışlar sürenin %20–80 aralığındadır. Bir koşuda bir saniye için her şeritte araç üretme olasılığı talep / 3600 değeridir. [Ağ tanımı](sim/corridor.json) üç kavşağın konumunu, şeritleri, planları ve talebi içerir. Kaynak [OpenStreetMap katılımcıları](https://www.openstreetmap.org/way/496989355), [ODbL](https://www.openstreetmap.org/copyright). Düz geçişler modellenir, dönüşler ve yayalar kapsam dışıdır.
 
-## Sinyaller ve ölçüm
-
-Her çevrimde ana yol yeşili, 3 saniye sarı, yan yol yeşili ve 3 saniye sarı vardır. Sabit program yeşil sürelerini 27/27, ana yol öncelikli program 39/15 ve yan yol öncelikli program 15/39 saniye olarak dağıtır. Program geçişinde mevcut faz korunur. Fazın kalan süresi yeni süreden o ana kadar geçen süre çıkarılarak, en az bir saniye olacak biçimde ayarlanır. Ana ve yan yolların kuyrukları ayrı ayrı ölçülür.
-
-TraCI saniyede bir her kavşağın giriş şeritlerini okur. Kuyruk duran araçların toplamı, doluluk şerit yüzdelerinin ortalamasıdır. Anlık bekleme ve hız, o anda giriş şeritlerindeki araç başına hesaplanır. Boş kavşakta iki değer de sıfır kabul edilir. Pencere değerleri saniyelik örneklerin aritmetik ortalamasıdır.
-
-Deney tablosunda bekleme, seyahat süresi, hız ve duruş sayısı tamamlanan yolculukların SUMO `tripinfo` kayıtlarından hesaplanır. Hız her yolculuğun uzunluğunun süresine oranıdır. Throughput süre içinde tamamlanan yolculuk sayısıdır. Süre sonunda henüz bitmeyen yolculuklar ortalamaların dışında kaldığı için kuyruk ve throughput birlikte değerlendirilmelidir. Kuyruk tüm saniye ve kavşaklar üzerinden ortalanır.
-
-## Yeniden üretim
-
-Depo kökünde Python ortamı etkin ve `sumo`, `netconvert` komutları erişilebilir olmalıdır. Alternatif olarak `SUMO_HOME` kurulum dizinini gösterebilir.
+Tüm servislerle deney için önce normal gösterimi durdurun. Python 3.12 ve Docker Compose ile aşağıdaki komutları sırayla çalıştırın. Aynı anda başka bir simülasyon başlatmayın. Varsayılan hızda yaklaşık üç saat sürer.
 
 ```sh
-python -m pip install -r sim/requirements.txt
-python -m unittest sim.test_simulation -v
-python -m sim.export --scenario surge --seed 11 --duration 600
-python -m sim.experiment
+docker compose down
+python experiments.py
+python compare.py results/live/runs.csv
+docker compose down
 ```
 
-`tmp/network/road.sumocfg` dosyası SUMO-GUI ile ağın incelenmesi içindir. Adaptif kontrol TraCI ile çalışır. Deney varsayılan olarak üç senaryo, 11/22/33 tohumları ve iki modla 18 koşu yapar. `DURATION`, `SEEDS` (virgülle ayrılır), `NETWORK_CONFIG` ve `RESULTS_DIR` değiştirilebilir.
+Yerel karşılaştırma için Kafka, Spark ve Docker gerekmiyor. Windows üzerinde Python 3.12 veya daha yeni bir sürüm kullanın.
 
-`results/runs.csv` koşu özetlerini, `windows.csv` pencere kayıtlarını ve `replay.ndjson` son koşunun olaylarını içerir. Yerel deney Spark pencerelerini Python ile hesaplayıp aynı kontrol sınıfını çağırır. Ölçülen gecikme son örnekten TraCI uygulamasına kadardır. Plan değişimi yoksa alan boş kalır. Kayıt/saniye işlem döngüsü süresine, süreklilik ise beklenen örnek sayısına göre hesaplanır.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r sim/requirements.txt
+python -m sim.experiment
+python compare.py
+python -m dashboard --replay results/replay.ndjson --rate 10
+```
 
-Canlı çalıştırmada `sim.producer` Kafka'ya kayıt gönderir, aynı koşuya ait komutları uygular ve uygulama zamanını yayımlar. `RESULTS_DIR` tanımlıysa her koşu için bir JSON özeti de yazar. Bu özette kayıt/saniye ve süreklilik üreticide Kafka onayı alan kayıtları ölçer. Depo kökündeki `experiments.py` canlı sonuç tablosunda bu iki alanı ClickHouse'a ulaşan pencere kayıtlarına göre yeniden hesaplar. Canlı gecikme Kafka, Spark, karar servisi ve TraCI geçişini kapsar.
+Her iki yöntemde de normal, yan yol ve ana yol senaryoları için 11, 22, 33 tohumları kullanılır. Her çift aynı rotalarla ve başlangıç fazıyla başlar. Yerel deneyde rota dosyası iki kez okunur. Canlı deneyde aynı tohumla yeniden üretilir. Yerel sonuçlar results, dağıtık sonuçlar results/live altındadır. runs.csv tekil koşuları, comparison.csv ortalamaları ve 100 × (adaptif − sabit) / sabit değişimini verir. Sıfır tabanda yüzde tanımsızdır.
+
+Bekleme, seyahat, hız ve duruş tamamlanan yolculuklara aittir. Throughput tamamlanan araç sayısıdır. Kuyruk tüm kavşak ve saniyelerin ortalamasıdır. Gecikme, karara neden olan pencerenin son örneğinden TraCI onayına kadar ölçülür. Değişiklik yoksa boş bırakılır. Yerel hız ve süreklilik örnek üretimini, canlı deneyde ise ClickHouse’a ulaşan tam pencerelerdeki kayıtları ölçer. Eksik pencereler süreklilik oranını düşürür. Yerel sonuçlar ağ gecikmesini içermez.
+
+## Kontrol
+
+| .env | Varsayılan | İşlev |
+|---|---|---|
+| SCENARIO / MODE | surge / adaptive | normal, surge, side ve fixed, adaptive |
+| SEED / DURATION | 11 / 600 | Tohum ve saniye |
+| STEP_DELAY | 1 | Bir simülasyon adımının hedef gerçek süresi (s) |
+| WINDOW_SECONDS | 5 | Çakışmayan pencere (s) |
+| LOW_QUEUE / HIGH_QUEUE | 3 / 8 | Düşük ve yüksek kuyruk sınırları |
+| HIGH_WINDOWS | 2 | Arka arkaya yüksek pencere sayısı |
+| MIN_INTERVAL | 60 | İki değişim arasındaki en kısa süre (s) |
+
+Kuyruk 8 veya üzerindeyse yüksek, 3 veya altındaysa düşük, aradaysa ortadır. İki ardışık yüksek pencerede son 60 saniyedeki ana ve yan yol kuyruk ortalamaları ayrı toplanır. Kuyruğu daha büyük olan yönün yeşili 27 saniyeden 39 saniyeye çıkar, diğer yön 15 saniyeye iner. Eşitlikte ana yol seçilir. Düşük yoğunlukta süre koşulu sağlanınca normal plana dönülür. Sabit modda komut üretilmez. Ağ değişikliği için sim/corridor.json ve dashboard/settings.py dosyalarını birlikte düzenleyin. Deney betiği üç kavşak için ayarlanmıştır.
+
+Kafka konuları RAW_TOPIC, METRICS_TOPIC, COMMAND_TOPIC ve APPLIED_TOPIC ile değiştirilir. Varsayılanlar şemada yer alır. Servisler arası adres kafka:9092, ClickHouse tablosu default.traffic. [Spark](stream/README.md) ve [ekran](dashboard/README.md) ayrıntıları ilgili dizinlerdedir.
+
+## Kontrol komutları
+
+```sh
+docker compose config --quiet
+python -m unittest control.test_policy dashboard.test_monitor test_compare sim.test_simulation
+node --check dashboard/public/app.js
+```
+
+Simülasyon testleri için SUMO kurulumu gerekir. [Model ve harita](sim/README.md) bölümünde ağın SUMO-GUI için dışa aktarılması açıklanmıştır.
+
+## Yerel sonuçlar
+
+İlk denemede toplam kuyruk arttığında yalnızca ana yola öncelik verilmesi yan yol senaryosunda beklemeyi %87,26 artırdı. Bu denemenin özetleri initial_runs.csv ve initial_comparison.csv dosyalarında bulunur. Yönlerin ayrı değerlendirildiği son deneyin [karşılaştırması](results/comparison.csv) aşağıdadır.
+
+| Senaryo | Bekleme | Kuyruk | Tamamlanan yolculuk |
+|---|---:|---:|---:|
+| Normal | −%5,76 | −%5,58 | −%0,94 |
+| Ana yol artışı | −%16,17 | −%6,37 | −%0,55 |
+| Yan yol artışı | −%5,92 | −%4,55 | −%0,31 |
+
+Bu sonuçlar yerel SUMO deneyine aittir. Bekleme azalırken tamamlanan yolculuk sayısı da hafifçe düşmüştür. Dağıtık akış gecikmesi ayrıca ölçülmelidir.

@@ -1,0 +1,57 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #f2f4f6; color: #122334; font: 15px/1.45 "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums }
+.wrap { width: min(1180px, 92%); margin: auto }
+.bar, .brand, .heading, .road, .chart-label, .readings, .live { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+header { background: #122334; color: white }
+header .bar { min-height: 68px }
+.brand { font-size: 20px; font-weight: 650; letter-spacing: -.5px }
+.live { font-size: 14px; color: #e2e8ee; gap: 8px }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f4c448 }
+.live.active::before { background: #68dfb4 }
+.heading { margin: 36px 0 26px }
+.overline { color: #456276; font-size: 12px; letter-spacing: 1.7px; font-weight: 700 }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(32px, 4vw, 46px); line-height: 1.2; letter-spacing: -1.7px; margin: 4px 0 }
+h2 { font-size: 19px; letter-spacing: -.5px }
+p, .clock, .numbers, .chart-label, .readings, footer { color: #506474 }
+.clock { text-align: right; font-size: 14px }
+strong { display: block; font-size: 35px; font-weight: 600; color: #122334; line-height: 1.25; letter-spacing: -1.3px }
+small { font-size: 14px; letter-spacing: 0; font-weight: 400; margin-left: 5px }
+#cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); gap: 16px }
+article, .timeline { background: white; border: 1px solid #dae1e6; border-radius: 16px; overflow: hidden }
+article { padding: 20px 22px }
+.road { gap: 9px; justify-content: flex-start; flex-wrap: wrap }
+.road b { background: #122334; color: white; padding: 4px 8px; border-radius: 6px; font-size: 14px }
+.plan { margin-left: auto; padding: 4px 10px; color: #175746; background: #dff6ef; border-radius: 20px; font-size: 13px; font-weight: 600 }
+.priority { color: #744500; background: #fff0c3 }
+.cross { color: #533280; background: #efe5ff }
+.directions { display: flex; justify-content: space-between; margin: -10px 0 18px; font-size: 13px; color: #506474 }
+.numbers { display: grid; grid-template-columns: 1fr 1fr; margin: 24px 0; font-size: 14px }
+.numbers div+div { border-left: 1px solid #e3e9eb; padding-left: 16px }
+.chart-label { font-size: 12px }
+.chart { display: block; width: 100%; height: 82px; margin: 5px 0 16px; overflow: visible }
+.grid { stroke: #dce3e8; stroke-dasharray: 3 3 }
+.area { fill: #e3eefc; opacity: .72 }
+.line { fill: none; stroke: #2364c5; stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke }
+circle { fill: #2364c5 }
+.readings { border-top: 1px solid #e3e9eb; padding-top: 13px; font-size: 14px }
+.timeline { margin-top: 20px }
+.timeline .bar { padding: 18px 22px }
+button, select { padding: 8px 12px; font: inherit; font-size: 14px; border: 1px solid #cdd7dd; border-radius: 8px; background: white; color: inherit; cursor: pointer }
+button:hover, select:hover { border-color: #2364c5 }
+.scroll { max-height: 275px; overflow: auto }
+table { border-collapse: collapse; width: 100%; text-align: left; white-space: nowrap }
+th, td { padding: 10px 22px; border-top: 1px solid #e3e9eb }
+th { background: #f8fafb; font-size: 13px; color: #506474; font-weight: 600; position: sticky; top: 0 }
+th:last-child, td:last-child { text-align: right }
+#empty { padding: 24px; text-align: center }
+footer { padding: 18px 0 32px; font-size: 14px }
+@media (max-width: 620px) {
+  .heading { margin: 22px 0 18px; flex-wrap: wrap }
+  .clock { display: flex; align-items: center; gap: 8px }
+  .clock strong { font-size: 20px; letter-spacing: 0 }
+  .timeline .bar, article { padding: 16px }
+  .bar { flex-wrap: wrap }
+  h2 { font-size: 17px }
+  th, td { padding: 9px 12px }
+}

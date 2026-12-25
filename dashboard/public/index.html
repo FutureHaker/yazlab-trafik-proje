@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kavşak izleme · Trafik akışı</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#f4c448"/><path d="M9 4v11q0 8 8 8h13m-6-7 7 7-7 7M18 4v8m0 16v5" fill="none" stroke="#122334" stroke-width="3"/></svg>Trafik akışı</div>
+  <div class="live" id="status" role="status">Bağlanıyor</div>
+</div></header>
+<main class="wrap">
+  <section class="heading">
+    <div><div class="overline" id="location">NEW YORK · MANHATTAN</div>
+      <h1 id="corridor">7. Cadde</h1>
+      <p id="context">Simülasyon verileri bekleniyor…</p>
+    </div>
+    <div class="clock"><span>Simülasyon süresi</span><strong id="clock">––:––</strong></div>
+  </section>
+  <section id="cards" aria-label="Kavşak ölçümleri"></section>
+  <template id="card">
+    <article>
+      <div class="road"><b></b><h2></h2><span class="plan"></span></div>
+      <div class="numbers">
+        <div>Kuyruk<strong class="queue"></strong></div>
+        <div>Ort. bekleme<strong class="waiting"></strong></div>
+      </div>
+      <div class="directions"><span class="main-queue"></span><span class="side-queue"></span></div>
+      <div class="chart-label"><span>Kuyruk · son 60 sn</span><span class="scale"></span></div>
+      <svg class="chart" viewBox="0 0 300 84" preserveAspectRatio="none" role="img" aria-label="Kuyruktaki araç sayısı">
+        <path class="grid" d="M0 3h300M0 42h300M0 81h300"/>
+        <path class="area"/><path class="line"/><circle r="3.5"/>
+      </svg>
+      <div class="readings"><span class="speed"></span><span class="occupancy"></span></div>
+    </article>
+  </template>
+  <section class="timeline">
+    <div class="bar"><h2>Plan değişiklikleri</h2>
+      <select id="filter" aria-label="Kavşak seç"><option value="">Tüm kavşaklar</option></select>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Simülasyon</th><th>Kavşak</th><th>Uygulanan plan</th><th>Uçtan uca gecikme</th></tr></thead>
+      <tbody id="changes"></tbody>
+    </table></div>
+    <p id="empty">Henüz plan değişikliği yok.</p>
+  </section>
+  <footer class="bar"><span id="totals"></span><button id="pause">Görünümü duraklat</button></footer>
+</main>
+</body>
+</html>
