@@ -1,0 +1,8 @@
+.git
+.*
+tmp
+output
+results
+task.pdf
+**/__pycache__
+**/*.pyc

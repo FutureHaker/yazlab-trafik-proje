@@ -1,0 +1,16 @@
+.tools/
+.sumo/
+.venv/
+.env
+__pycache__/
+*.pyc
+task.pdf
+tmp/
+results/replay.ndjson
+*.log
+.pytest_cache/
+.spark/
+.local/
+.sumo-cache/
+output/
+results/live/
