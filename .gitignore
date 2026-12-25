@@ -6,7 +6,6 @@ __pycache__/
 *.pyc
 task.pdf
 tmp/
-results/replay.ndjson
 *.log
 .pytest_cache/
 .spark/
