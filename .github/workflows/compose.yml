@@ -1,0 +1,64 @@
+name: Docker Compose
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      STEP_DELAY: "0.35"
+      DURATION: "600"
+      SCENARIO: surge
+      MODE: adaptive
+    steps:
+      - uses: actions/checkout@v4
+      - name: Servisleri başlat
+        run: |
+          docker compose config --quiet
+          export GF_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$GF_PASSWORD"
+          echo "GF_PASSWORD=$GF_PASSWORD" >> "$GITHUB_ENV"
+          docker compose up -d --build
+      - name: Trafik ve sinyal akışını doğrula
+        run: |
+          python - <<'PY'
+          import json, time, urllib.request
+          for _ in range(90):
+              try:
+                  with urllib.request.urlopen("http://localhost:8080/api/state", timeout=3) as response:
+                      state = json.load(response)
+                  print(state["records"], state["gaps"], len(state["changes"]), flush=True)
+                  if len(state["junctions"]) == 3 and state["changes"] and state["gaps"] == 0:
+                      print(state["changes"][-1])
+                      break
+              except OSError as error:
+                  print(error)
+              time.sleep(3)
+          else:
+              raise RuntimeError("Sinyal değişimi alınamadı")
+          PY
+      - name: ClickHouse ve Grafana verilerini doğrula
+        run: |
+          curl -fsS localhost:3000/api/health
+          curl -fsS localhost:3000/api/dashboards/uid/trafik > /dev/null
+          for i in {1..20}; do
+            count=$(docker compose exec -T clickhouse sh -c 'clickhouse-client --user traffic --password "$CLICKHOUSE_PASSWORD" --query "$1"' sh "SELECT count() FROM traffic FINAL WHERE kind='change'")
+            if [ "$count" -gt 0 ]; then break; fi
+            sleep 2
+          done
+          test "$count" -gt 0
+          curl -fsS -u "admin:$GF_PASSWORD" localhost:3000/api/datasources/uid/traffic/health
+      - name: Testleri çalıştır
+        run: |
+          docker compose run --rm --no-deps simulation python -m unittest sim.test_simulation control.test_policy
+          docker compose run --rm --no-deps dashboard python -m unittest dashboard.test_monitor
+          python -m unittest test_compare
+      - if: always()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail 50
+          docker compose down
