@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY sim/requirements.txt sim/
 RUN pip install --no-cache-dir -r sim/requirements.txt
-ENV LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/eclipse_sumo.libs:/usr/local/lib/python3.12/site-packages/sumo/lib
+ENV LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/sumo_data/.libs
 RUN netconvert --version && sumo --version
 COPY sim sim
 COPY control control
