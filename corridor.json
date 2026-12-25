@@ -1,0 +1,18 @@
+{
+  "signals": [
+    {"id": "J1", "osm": 42440022, "lat": 40.7655210, "lon": -73.9800360, "street": "West 57th Street", "east": 1, "west": 1},
+    {"id": "J2", "osm": 42431549, "lat": 40.7648393, "lon": -73.9805314, "street": "West 56th Street", "east": 2, "west": 0},
+    {"id": "J3", "osm": 42440020, "lat": 40.7642270, "lon": -73.9809769, "street": "West 55th Street", "east": 0, "west": 1}
+  ],
+  "avenue_lanes": 3,
+  "boundary_m": 200,
+  "speed_ms": 11.18,
+  "yellow_s": 3,
+  "green_s": {"normal": [27,27], "priority": [39,15], "cross": [15,39]},
+  "demand_vph_per_lane": {
+    "normal": {"avenue": 420, "cross": 180},
+    "surge": {"avenue": 1040, "cross": 180},
+    "side": {"avenue": 420, "cross": 860}
+  },
+  "peak_fraction": [0.2,0.8]
+}
