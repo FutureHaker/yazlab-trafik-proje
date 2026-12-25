@@ -1,0 +1,15 @@
+.tools/
+.sumo/
+.venv/
+.env
+__pycache__/
+*.pyc
+task.pdf
+tmp/
+*.log
+.pytest_cache/
+.spark/
+.local/
+.sumo-cache/
+output/
+results/live/
