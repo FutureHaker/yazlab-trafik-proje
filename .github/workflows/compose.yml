@@ -23,6 +23,8 @@ jobs:
           echo "::add-mask::$GF_PASSWORD"
           echo "GF_PASSWORD=$GF_PASSWORD" >> "$GITHUB_ENV"
           docker compose up -d --build
+          sleep 6
+          test -z "$(docker compose ps --status exited --services | grep -v '^topics$' || true)"
       - name: Trafik ve sinyal akışını doğrula
         run: |
           python - <<'PY'
